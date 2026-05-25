@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>時差 / JetLag Co. 訂購下單系統</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js CDN for robust state management -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts - Cinzel & Noto Serif TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Serif+TC:wght@300;400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        brand: ['Cinzel', 'Noto Serif TC', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'Noto Serif TC', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            light: '#FAF8F5',  // 溫暖極簡白
+                            sand: '#F4F1EA',   // 無印沙褐色
+                            clay: '#D5C3AA',   // 輕奢陶泥色
+                            slate: '#7E766D',  // 溫柔霧炭灰
+                            dark: '#2C2A29',   // 經典極簡黑
+                            accent: '#A39081'  // 沉穩香檳金
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF8F5;
+            color: #2C2A29;
+        }
+        /* 隱藏滾動條但保持功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* 訂製輸入框焦點效果 */
+        .input-minimal {
+            background-color: transparent;
+            border-bottom: 1px solid #D5C3AA;
+            transition: all 0.3s ease;
+        }
+        .input-minimal:focus {
+            outline: none;
+            border-color: #2C2A29;
+            padding-left: 4px;
+        }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen selection:bg-brand-clay selection:text-white" x-data="orderSystem()">
+
+    <!-- 頂部品牌 Banner -->
+    <header class="border-b border-brand-sand bg-[#FAF8F5]/90 backdrop-blur sticky top-0 z-40 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex flex-col">
+                <span class="font-brand font-bold text-xl sm:text-2xl tracking-[0.2em] text-brand-dark">時差 / JetLag Co.</span>
+                <span class="text-[10px] sm:text-xs text-brand-slate tracking-widest font-light mt-0.5">用香氣，在同一個房間裡，過不同的生活。</span>
+            </div>
+            
+            <!-- 購物車捷徑按鈕 -->
+            <button @click="isCartOpen = true" class="relative p-2.5 text-brand-dark hover:text-brand-accent transition-colors flex items-center gap-2 border border-brand-clay/30 rounded-full px-4 bg-white shadow-xs">
+                <i class="fa-solid fa-bag-shopping text-lg text-brand-slate"></i>
+                <span class="text-xs font-semibold" x-text="'$' + formatNumber(cartTotal)"></span>
+                <span class="absolute -top-1 -right-1 bg-brand-dark text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-medium" x-show="cartCount() > 0" x-text="cartCount()"></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主頁面版型 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            
+            <!-- 左側：商品目錄與組合專區 -->
+            <section class="lg:col-span-7 space-y-12">
+                <!-- 橫幅美圖與導言 -->
+                <div class="relative rounded-2xl overflow-hidden bg-brand-sand p-8 sm:p-12 border border-brand-clay/20 flex flex-col justify-end min-h-[220px]">
+                    <div class="absolute inset-0 bg-gradient-to-r from-brand-sand via-brand-sand/90 to-transparent z-10"></div>
+                    <!-- 裝飾背景圈圈 -->
+                    <div class="absolute -right-10 -top-10 w-64 h-64 rounded-full bg-brand-clay/20 blur-3xl"></div>
+                    <div class="relative z-20 max-w-lg">
+                        <span class="text-xs tracking-[0.3em] text-brand-slate uppercase font-semibold">Fragrance & Lifestyle</span>
+                        <h1 class="font-brand text-2xl sm:text-3xl text-brand-dark font-bold mt-2 leading-relaxed">時光流轉，香氣恆存</h1>
+                        <p class="text-xs sm:text-sm text-brand-slate mt-2 leading-relaxed">
+                            我們將一天的五個關鍵片刻，封裝進溫潤的 100% 天然環保大豆蠟之中。隨著火光搖曳，帶您優雅切換不同的心靈時鐘刻度。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 1. 單品情境蠟燭 (五款) -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="h-[1px] w-8 bg-brand-clay"></span>
+                        <h2 class="font-brand font-semibold text-lg sm:text-xl tracking-wider text-brand-dark">情境香氛蠟燭 <span class="text-xs font-light text-brand-slate ml-2">(190g / 單品 $880)</span></h2>
+                    </div>
+                    <div class="grid grid-cols-1 gap-6">
+                        <template x-for="item in candles" :key="item.id">
+                            <div class="bg-white rounded-xl overflow-hidden border border-brand-sand hover:border-brand-clay/30 hover:shadow-md transition-all duration-300 flex flex-col sm:flex-row p-6 gap-6">
+                                <div class="w-full sm:w-28 h-28 rounded-lg bg-brand-sand flex items-center justify-center text-brand-slate flex-shrink-0 relative overflow-hidden">
+                                    <i class="fa-solid fa-wind text-3xl opacity-40"></i>
+                                    <div class="absolute bottom-2 right-2 text-[9px] font-mono px-2 py-0.5 bg-white/90 rounded shadow-sm" x-text="item.time"></div>
+                                </div>
+                                <div class="flex-1 flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex justify-between items-start mb-2 border-b border-brand-sand pb-2">
+                                            <h3 class="font-brand font-bold text-base text-brand-dark" x-text="item.name"></h3>
+                                            <span class="text-sm font-bold text-brand-dark font-mono" x-text="'$' + formatNumber(item.price)"></span>
+                                        </div>
+                                        <p class="text-xs text-brand-slate leading-relaxed font-light mb-3" x-text="item.note"></p>
+                                        
+                                        <!-- 植物性成分及燭芯標示 -->
+                                        <div class="bg-brand-sand/30 border border-brand-clay/20 rounded-lg p-2.5 text-[10px] text-brand-slate">
+                                            <span class="font-semibold text-brand-dark flex items-center gap-1 mb-1">
+                                                <i class="fa-solid fa-seedling text-brand-accent"></i>
+                                                <span>天然植萃與工藝配方：</span>
+                                            </span>
+                                            <span x-text="item.ingredients"></span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 pt-3 border-t border-brand-sand/50 flex items-center justify-between">
+                                        <span class="text-[10px] text-brand-slate/60 font-light flex items-center gap-1">
+                                            <i class="fa-solid fa-circle-nodes text-[8px]"></i>
+                                            <span>原裝工藝手工澆灌</span>
+                                        </span>
+                                        <button @click="addToCart(item)" class="px-4 py-2 bg-brand-dark hover:bg-brand-accent text-white rounded-lg text-xs font-semibold tracking-wider transition-colors flex items-center gap-2">
+                                            <i class="fa-solid fa-plus text-[9px]"></i>
+                                            <span>加入購物車</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- 2. 極簡美學道具與配件 -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="h-[1px] w-8 bg-brand-clay"></span>
+                        <h2 class="font-brand font-semibold text-lg sm:text-xl tracking-wider text-brand-dark">工藝配件與美學道具</h2>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                        <template x-for="item in accessories" :key="item.id">
+                            <div class="bg-white rounded-xl p-5 border border-brand-sand hover:border-brand-clay/30 hover:shadow-md transition-all duration-300 flex flex-col justify-between">
+                                <div class="text-center pb-4">
+                                    <div class="w-14 h-14 mx-auto rounded-full bg-brand-sand/50 flex items-center justify-center text-brand-dark mb-3">
+                                        <i :class="item.icon" class="text-xl text-brand-slate"></i>
+                                    </div>
+                                    <h3 class="font-brand font-bold text-xs text-brand-dark" x-text="item.name"></h3>
+                                    <p class="text-xs text-brand-slate mt-1 font-light" x-text="item.desc"></p>
+                                    <p class="text-xs font-semibold text-brand-dark mt-2 font-mono" x-text="'$' + formatNumber(item.price)"></p>
+                                </div>
+                                <button @click="addToCart(item)" class="w-full py-2 bg-brand-dark hover:bg-brand-accent text-white rounded-lg text-xs font-medium transition-colors">
+                                    加入購物車
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- 3. 精選超值儀式感套裝 -->
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="h-[1px] w-8 bg-brand-clay"></span>
+                        <h2 class="font-brand font-semibold text-lg sm:text-xl tracking-wider text-brand-dark">美學優惠套組 <span class="text-xs font-light text-brand-slate ml-2">(約 9 折起優惠)</span></h2>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <template x-for="set in bundles" :key="set.id">
+                            <div class="bg-white rounded-xl p-5 border border-brand-clay/20 hover:border-brand-clay/50 hover:shadow-md transition-all duration-300 flex flex-col justify-between relative group">
+                                <span class="absolute top-4 right-4 bg-brand-clay/10 text-brand-accent text-[10px] tracking-wider px-2 py-1 rounded-md font-semibold">
+                                    約 <span x-text="set.discount"></span>
+                                </span>
+                                <div>
+                                    <h3 class="font-brand font-bold text-base text-brand-dark group-hover:text-brand-accent transition-colors" x-text="set.name"></h3>
+                                    <p class="text-[11px] text-brand-slate mt-2 leading-relaxed" x-text="set.desc"></p>
+                                    <div class="mt-3 flex items-center gap-2">
+                                        <span class="text-sm font-bold text-brand-dark" x-text="'$' + formatNumber(set.price)"></span>
+                                        <span class="text-xs text-brand-slate line-through" x-text="'$' + formatNumber(set.originalPrice)"></span>
+                                    </div>
+                                </div>
+                                <button @click="openBundleModal(set)" class="mt-5 w-full py-2.5 bg-brand-sand hover:bg-brand-dark hover:text-white text-brand-dark rounded-lg text-xs font-semibold tracking-wider transition-all duration-300 flex items-center justify-center gap-2">
+                                    <span>配置套組專屬香氣</span>
+                                    <i class="fa-solid fa-sliders text-[10px]"></i>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- 右側：結帳與表單輸入 -->
+            <section class="lg:col-span-5 space-y-8 lg:sticky lg:top-24">
+                
+                <!-- 即時訂單明細卡片 -->
+                <div class="bg-white rounded-2xl p-6 sm:p-8 border border-brand-clay/30 shadow-sm">
+                    <h2 class="font-brand font-bold text-lg text-brand-dark mb-4 pb-3 border-b border-brand-sand flex justify-between items-center">
+                        <span>購物清單</span>
+                        <span class="text-xs font-normal text-brand-slate" x-text="'共 ' + cartCount() + ' 件商品'"></span>
+                    </h2>
+
+                    <!-- 購物車清單（空狀態） -->
+                    <div x-show="cart.length === 0" class="py-12 text-center flex flex-col items-center">
+                        <div class="w-16 h-16 rounded-full bg-brand-sand flex items-center justify-center text-brand-slate mb-3">
+                            <i class="fa-solid fa-basket-shopping text-xl"></i>
+                        </div>
+                        <p class="text-sm text-brand-slate font-light">您的購物清單是空的</p>
+                        <p class="text-[11px] text-brand-slate/70 mt-1">請從左側挑選精緻的情境香氛或超值套組</p>
+                    </div>
+
+                    <!-- 購物車清單（有商品） -->
+                    <div x-show="cart.length > 0" class="max-h-[300px] overflow-y-auto no-scrollbar space-y-4 pr-1">
+                        <template x-for="(cartItem, index) in cart" :key="index">
+                            <div class="flex items-center justify-between gap-4 p-2.5 rounded-lg hover:bg-brand-light transition-colors">
+                                <div class="flex-1">
+                                    <h4 class="text-xs font-semibold text-brand-dark" x-text="cartItem.name"></h4>
+                                    <!-- 若為組合包，顯示選配細節 -->
+                                    <template x-if="cartItem.selections">
+                                        <p class="text-[9px] text-brand-accent mt-0.5 font-light" x-text="'配香：' + cartItem.selections.join(' + ')"></p>
+                                    </template>
+                                    <div class="flex items-center gap-3 mt-1.5">
+                                        <!-- 數量調節器 -->
+                                        <div class="flex items-center border border-brand-clay/40 rounded-md bg-white">
+                                            <button @click="updateQty(index, -1)" class="px-1.5 py-0.5 text-xs text-brand-slate hover:text-brand-dark"><i class="fa-solid fa-minus text-[8px]"></i></button>
+                                            <span class="px-2 text-xs font-medium text-brand-dark font-mono" x-text="cartItem.qty"></span>
+                                            <button @click="updateQty(index, 1)" class="px-1.5 py-0.5 text-xs text-brand-slate hover:text-brand-dark"><i class="fa-solid fa-plus text-[8px]"></i></button>
+                                        </div>
+                                        <span class="text-xs font-bold text-brand-dark font-mono" x-text="'$' + formatNumber(cartItem.price * cartItem.qty)"></span>
+                                    </div>
+                                </div>
+                                <button @click="removeFromCart(index)" class="text-brand-slate/40 hover:text-red-500 transition-colors p-1">
+                                    <i class="fa-regular fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- 計算明細 -->
+                    <div class="mt-6 pt-4 border-t border-brand-sand space-y-2.5 text-xs">
+                        <div class="flex justify-between text-brand-slate">
+                            <span>小計</span>
+                            <span class="font-medium text-brand-dark font-mono" x-text="'$' + formatNumber(cartSubtotal())"></span>
+                        </div>
+                        <div class="flex justify-between text-emerald-600" x-show="cartDiscount() > 0">
+                            <span>套組優惠折扣省下</span>
+                            <span class="font-medium font-mono" x-text="'- $' + formatNumber(cartDiscount())"></span>
+                        </div>
+                        <div class="flex justify-between text-brand-slate">
+                            <span>運費</span>
+                            <span class="font-medium text-brand-dark font-mono" x-text="shippingFee() === 0 ? '免費' : '$' + shippingFee()"></span>
+                        </div>
+                        <!-- 滿 2000 免運提示 -->
+                        <div class="bg-[#FAF8F5] border border-brand-clay/15 p-2.5 rounded-lg text-[10px] text-brand-slate text-center" x-show="cartSubtotal() < 2000 && cartSubtotal() > 0">
+                            💡 還差 <span class="text-brand-dark font-bold font-mono" x-text="'$' + (2000 - cartSubtotal())"></span> 元即可享享<b>免運費</b>！
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-100 p-2.5 rounded-lg text-[10px] text-emerald-700 text-center font-medium" x-show="cartSubtotal() >= 2000">
+                            ✨ 已達 $2,000 元門檻，本單享有免運優惠！
+                        </div>
+                        
+                        <div class="flex justify-between text-sm font-bold text-brand-dark pt-3 border-t border-brand-sand">
+                            <span>結帳總額</span>
+                            <span class="text-base text-brand-dark font-mono" x-text="'$' + formatNumber(cartTotal)"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 顧客個資與填寫資料 -->
+                <div class="bg-white rounded-2xl p-6 sm:p-8 border border-brand-clay/30 shadow-sm space-y-6">
+                    <div class="flex items-center gap-2 pb-3 border-b border-brand-sand">
+                        <span class="w-2.5 h-2.5 rounded-full bg-brand-clay"></span>
+                        <h2 class="font-brand font-bold text-base text-brand-dark">1. 顧客與收件資料</h2>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-brand-slate mb-1 font-semibold">顧客姓名 <span class="text-red-500">*</span></label>
+                            <input type="text" x-model="form.name" class="w-full input-minimal text-xs py-2" placeholder="請輸入收件人姓名">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-brand-slate mb-1 font-semibold">聯絡電話 <span class="text-red-500">*</span></label>
+                                <input type="tel" x-model="form.phone" class="w-full input-minimal text-xs py-2" placeholder="如: 0912345678">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-brand-slate mb-1 font-semibold">電子信箱 <span class="text-red-500">*</span></label>
+                                <input type="email" x-model="form.email" class="w-full input-minimal text-xs py-2" placeholder="用於寄送出貨通知">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 pb-3 pt-4 border-b border-brand-sand">
+                        <span class="w-2.5 h-2.5 rounded-full bg-brand-clay"></span>
+                        <h2 class="font-brand font-bold text-base text-brand-dark">2. 配送與付款方式</h2>
+                    </div>
+
+                    <div class="space-y-5">
+                        <!-- 配送方式 -->
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-brand-slate mb-2 font-semibold">配送管道</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button @click="setShipping('convenience')" :class="form.shippingType === 'convenience' ? 'border-brand-dark bg-brand-dark text-white' : 'border-brand-clay/40 text-brand-dark bg-transparent hover:bg-brand-sand/30'" class="py-2.5 rounded-lg border text-xs font-semibold transition-all">
+                                    超商取貨 (711/全家)
+                                </button>
+                                <button @click="setShipping('home')" :class="form.shippingType === 'home' ? 'border-brand-dark bg-brand-dark text-white' : 'border-brand-clay/40 text-brand-dark bg-transparent hover:bg-brand-sand/30'" class="py-2.5 rounded-lg border text-xs font-semibold transition-all">
+                                    黑貓宅配送府
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 超商動態選單 -->
+                        <div x-show="form.shippingType === 'convenience'" x-transition class="space-y-3 bg-brand-sand/40 p-4 rounded-xl border border-brand-clay/20">
+                            <div>
+                                <label class="block text-[10px] uppercase text-brand-slate mb-1 font-semibold">選擇超商通路</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-brand-clay/30 cursor-pointer">
+                                        <input type="radio" x-model="form.storeChain" value="7-11" class="text-brand-dark focus:ring-0" @change="resetStore()">
+                                        <span class="text-xs font-bold text-brand-dark">7-11 統一超商</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-brand-clay/30 cursor-pointer">
+                                        <input type="radio" x-model="form.storeChain" value="FamilyMart" class="text-brand-dark focus:ring-0" @change="resetStore()">
+                                        <span class="text-xs font-bold text-brand-dark">全家便利商店</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] uppercase text-brand-slate mb-1 font-semibold">指定取件門市</label>
+                                <div class="flex gap-2">
+                                    <input type="text" readonly :value="form.storeName ? `${form.storeChain} ${form.storeName} (${form.storeCode})` : '未選擇門市'" class="flex-1 bg-white/70 border border-brand-clay/30 rounded-lg px-3 py-2 text-xs font-medium text-brand-dark focus:outline-none">
+                                    <button @click="openStoreSelector()" class="bg-brand-dark hover:bg-brand-accent text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex-shrink-0">
+                                        搜尋門市
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 宅配動態填寫 -->
+                        <div x-show="form.shippingType === 'home'" x-transition class="bg-brand-sand/40 p-4 rounded-xl border border-brand-clay/20">
+                            <label class="block text-[10px] uppercase text-brand-slate mb-1 font-semibold">收件地址 <span class="text-red-500">*</span></label>
+                            <input type="text" x-model="form.address" class="w-full bg-white border border-brand-clay/30 rounded-lg px-3 py-2 text-xs text-brand-dark focus:outline-none focus:border-brand-dark" placeholder="請填寫完整配送地址">
+                        </div>
+
+                        <!-- 付款方式 -->
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-brand-slate mb-2 font-semibold">付款方式</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button @click="setPayment('cod')" :class="form.paymentType === 'cod' ? 'border-brand-dark bg-brand-dark text-white' : 'border-brand-clay/40 text-brand-dark bg-transparent hover:bg-brand-sand/30'" class="py-2.5 rounded-lg border text-xs font-semibold transition-all">
+                                    貨到付款
+                                </button>
+                                <button @click="setPayment('credit')" :class="form.paymentType === 'credit' ? 'border-brand-dark bg-brand-dark text-white' : 'border-brand-clay/40 text-brand-dark bg-transparent hover:bg-brand-sand/30'" class="py-2.5 rounded-lg border text-xs font-semibold transition-all">
+                                    線上信用卡
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 擬真 3D 信用卡面板 -->
+                        <div x-show="form.paymentType === 'credit'" x-transition class="space-y-6 bg-brand-sand/40 p-4 rounded-xl border border-brand-clay/20">
+                            <!-- 擬真信用卡卡片 -->
+                            <div class="relative w-full h-44 rounded-xl bg-gradient-to-br from-[#2C2A29] to-[#1E1E1C] p-5 text-white shadow-lg overflow-hidden flex flex-col justify-between">
+                                <div class="absolute right-[-10%] top-[-20%] w-36 h-36 rounded-full bg-brand-clay/10 blur-xl"></div>
+                                <div class="flex justify-between items-start z-10">
+                                    <div>
+                                        <p class="text-[8px] uppercase tracking-widest text-brand-clay">時差 / JetLag Co.</p>
+                                        <p class="text-[10px] text-white/60 font-light tracking-wider">Premium Space Card</p>
+                                    </div>
+                                    <!-- 卡別 Icon -->
+                                    <i class="fa-brands text-2xl" :class="detectCardType(form.cardNo) === 'visa' ? 'fa-cc-visa text-sky-400' : detectCardType(form.cardNo) === 'master' ? 'fa-cc-mastercard text-orange-400' : 'fa-credit-card text-brand-clay'"></i>
+                                </div>
+
+                                <div class="my-3 z-10">
+                                    <p class="text-base sm:text-lg font-mono tracking-widest text-white/90" x-text="form.cardNo ? formatCardNumber(form.cardNo) : '•••• •••• •••• ••••'"></p>
+                                </div>
+
+                                <div class="flex justify-between items-end z-10">
+                                    <div>
+                                        <p class="text-[7px] uppercase tracking-wider text-brand-clay">CARDHOLDER</p>
+                                        <p class="text-xs font-mono uppercase tracking-wider truncate max-w-[150px]" x-text="form.cardHolder ? form.cardHolder : 'YOUR NAME'"></p>
+                                    </div>
+                                    <div class="flex gap-4">
+                                        <div>
+                                            <p class="text-[7px] uppercase tracking-wider text-brand-clay">EXPIRES</p>
+                                            <p class="text-xs font-mono" x-text="form.cardExpiry ? form.cardExpiry : 'MM/YY'"></p>
+                                        </div>
+                                        <div>
+                                            <p class="text-[7px] uppercase tracking-wider text-brand-clay">CVV</p>
+                                            <p class="text-xs font-mono" x-text="form.cardCvv ? form.cardCvv : '•••'"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 信用卡輸入欄位 -->
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-[10px] text-brand-slate mb-1 font-semibold">卡片號碼</label>
+                                    <input type="text" maxlength="19" x-model="form.cardNo" @input="form.cardNo = cleanCardNumber($event.target.value)" class="w-full bg-white border border-brand-clay/30 rounded-lg px-3 py-2 text-xs font-mono text-brand-dark focus:outline-none focus:border-brand-dark" placeholder="4242 4242 4242 4242">
+                                </div>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div class="col-span-1.5">
+                                        <label class="block text-[10px] text-brand-slate mb-1 font-semibold">持卡人姓名</label>
+                                        <input type="text" x-model="form.cardHolder" class="w-full bg-white border border-brand-clay/30 rounded-lg px-3 py-2 text-xs text-brand-dark focus:outline-none focus:border-brand-dark" placeholder="ZHANG SAN">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] text-brand-slate mb-1 font-semibold">到期日</label>
+                                        <input type="text" maxlength="5" x-model="form.cardExpiry" @input="formatExpiry($event)" class="w-full bg-white border border-brand-clay/30 rounded-lg px-3 py-2 text-xs font-mono text-brand-dark text-center focus:outline-none focus:border-brand-dark" placeholder="MM/YY">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] text-brand-slate mb-1 font-semibold">安全碼 (CVV)</label>
+                                        <input type="password" maxlength="3" x-model="form.cardCvv" @input="form.cardCvv = $event.target.value.replace(/\D/g, '')" class="w-full bg-white border border-brand-clay/30 rounded-lg px-3 py-2 text-xs font-mono text-brand-dark text-center focus:outline-none focus:border-brand-dark" placeholder="123">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 備註欄 -->
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-brand-slate mb-1 font-semibold">訂單備註 (選填)</label>
+                            <textarea x-model="form.notes" rows="2" class="w-full border border-brand-clay/30 bg-white rounded-lg p-3 text-xs text-brand-dark focus:outline-none focus:border-brand-dark" placeholder="有什麼想對時差工坊夥伴說的話，或禮盒祝福語與卡片指定內容嗎？"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 立即送出訂單 -->
+                    <button @click="submitOrder()" class="w-full py-4 bg-brand-dark hover:bg-brand-accent text-white rounded-xl text-xs font-bold tracking-[0.2em] transition-all duration-300 flex items-center justify-center gap-2 shadow-sm">
+                        <span>送出訂單．開啟香氣之旅</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-[#1E1E1C] text-brand-clay mt-24 py-12 border-t border-brand-clay/10">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-4">
+            <p class="font-brand text-lg tracking-[0.2em] text-white">時差 / JetLag Co.</p>
+            <p class="text-[10px] text-brand-slate tracking-widest max-w-md mx-auto leading-relaxed">
+                時差象徵著物理與心靈空間的輕巧切換。不論此刻您在哪個時區，香氣都將是您的溫柔錨點。
+            </p>
+            <div class="flex justify-center gap-6 text-brand-slate text-sm pt-4">
+                <a href="#" class="hover:text-white transition-colors"><i class="fa-brands fa-instagram"></i></a>
+                <a href="#" class="hover:text-white transition-colors"><i class="fa-brands fa-facebook"></i></a>
+                <a href="#" class="hover:text-white transition-colors"><i class="fa-brands fa-line"></i></a>
+            </div>
+            <p class="text-[9px] text-brand-slate/40 pt-6">© 2026 JetLag Co. All Rights Reserved. 質感香氛工藝美學實驗室</p>
+        </div>
+    </footer>
+
+    <!-- 彈窗 1：組合包香氣選配視窗 -->
+    <div x-show="isBundleModalOpen" x-transition class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-brand-dark/40 backdrop-blur-xs" x-cloak>
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 border border-brand-clay/30 shadow-xl relative" @click.away="closeBundleModal()">
+            <button @click="closeBundleModal()" class="absolute top-4 right-4 text-brand-slate hover:text-brand-dark p-2 transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            
+            <span class="text-[10px] tracking-[0.2em] uppercase text-brand-slate font-bold">Customization</span>
+            <h3 class="font-brand font-bold text-lg text-brand-dark mt-1" x-text="activeBundle?.name"></h3>
+            <p class="text-xs text-brand-slate mt-1" x-text="`請任選 ${activeBundle?.candleCount} 款香調情境進行配置：`"></p>
+
+            <div class="mt-6 space-y-4">
+                <template x-for="idx in activeBundle?.candleCount" :key="idx">
+                    <div class="space-y-1.5">
+                        <label class="block text-[10px] uppercase tracking-wider text-brand-slate font-semibold" x-text="`第 ${idx} 款蠟燭選擇：`"></label>
+                        <select x-model="bundleSelections[idx - 1]" class="w-full bg-brand-sand/50 border border-brand-clay/40 rounded-lg px-3 py-2 text-xs text-brand-dark focus:outline-none focus:border-brand-dark font-medium">
+                            <option value="">-- 請選擇您的情境香氣 --</option>
+                            <template x-for="candle in candles" :key="candle.id">
+                                <option :value="candle.name.replace(/【|】/g, '')" x-text="candle.name"></option>
+                            </template>
+                        </select>
+                    </div>
+                </template>
+            </div>
+
+            <div class="mt-8 flex gap-3">
+                <button @click="closeBundleModal()" class="flex-1 py-2.5 border border-brand-clay/40 hover:bg-brand-light text-brand-slate rounded-lg text-xs font-semibold transition-colors">
+                    取消
+                </button>
+                <button @click="addBundleToCart()" class="flex-1 py-2.5 bg-brand-dark hover:bg-brand-accent text-white rounded-lg text-xs font-semibold transition-all">
+                    配置完成並加入
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗 2：超商取件門市快選地圖 -->
+    <div x-show="isStoreModalOpen" x-transition class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-brand-dark/40 backdrop-blur-xs" x-cloak>
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 border border-brand-clay/30 shadow-xl relative" @click.away="isStoreModalOpen = false">
+            <button @click="isStoreModalOpen = false" class="absolute top-4 right-4 text-brand-slate hover:text-brand-dark p-2 transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <h3 class="font-brand font-bold text-lg text-brand-dark mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-map-location-dot text-brand-accent"></i>
+                <span x-text="`${form.storeChain === '7-11' ? '7-11 統一超商' : '全家便利商店'} 門市查詢`"></span>
+            </h3>
+
+            <!-- 門市過濾與搜尋 -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div>
+                    <label class="block text-[9px] text-brand-slate uppercase mb-1">縣市區域</label>
+                    <select x-model="mockStoreSearch.city" @change="updateMockStores()" class="w-full bg-brand-sand/50 border border-brand-clay/30 rounded-lg px-2.5 py-2 text-xs text-brand-dark focus:outline-none">
+                        <option value="台北市">台北市</option>
+                        <option value="新北市">新北市</option>
+                        <option value="台中市">台中市</option>
+                        <option value="高雄市">高雄市</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[9px] text-brand-slate uppercase mb-1">路段關鍵字</label>
+                    <input type="text" x-model="mockStoreSearch.query" @input="updateMockStores()" placeholder="輸入路名、特定關鍵字" class="w-full bg-brand-sand/50 border border-brand-clay/30 rounded-lg px-2.5 py-1.8 text-xs text-brand-dark focus:outline-none">
+                </div>
+            </div>
+
+            <!-- 地圖模擬與清單 -->
+            <div class="border border-brand-sand rounded-xl overflow-hidden bg-brand-sand/10">
+                <div class="bg-brand-sand/40 h-24 flex flex-col items-center justify-center text-center p-4 relative overflow-hidden">
+                    <div class="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:14px_24px]"></div>
+                    <i class="fa-solid fa-location-crosshairs text-brand-slate text-lg mb-1 z-10 animate-pulse"></i>
+                    <p class="text-[10px] text-brand-slate z-10">已根據區域為您繪製虛擬門市分布圖</p>
+                    <p class="text-[9px] text-brand-slate/70 z-10" x-text="`正在加載並篩選 ${mockStoreSearch.city} 取件據點...`"></p>
+                </div>
+
+                <div class="max-h-56 overflow-y-auto no-scrollbar divide-y divide-brand-sand bg-white">
+                    <template x-for="store in filteredStores" :key="store.code">
+                        <div @click="selectStore(store)" class="p-3 hover:bg-brand-light cursor-pointer transition-colors flex justify-between items-center group">
+                            <div>
+                                <h4 class="text-xs font-semibold text-brand-dark group-hover:text-brand-accent" x-text="store.name"></h4>
+                                <p class="text-[10px] text-brand-slate mt-0.5" x-text="store.addr"></p>
+                            </div>
+                            <span class="text-[10px] font-mono bg-brand-sand text-brand-slate px-2 py-0.5 rounded" x-text="store.code"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <p class="text-[9px] text-brand-slate text-right mt-2">*本資料基於時差台灣實體及代收通路地圖數據</p>
+        </div>
+    </div>
+
+    <!-- 彈窗 3：精緻美學收據彈窗 (下單成功) -->
+    <div x-show="isReceiptOpen" x-transition class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-brand-dark/50 backdrop-blur-xs" x-cloak>
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 border border-brand-clay/30 shadow-2xl relative" @click.away="closeReceipt()">
+            <div class="text-center pb-6 border-b border-brand-sand">
+                <div class="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-600 mx-auto mb-3">
+                    <i class="fa-solid fa-check text-xl"></i>
+                </div>
+                <span class="text-[10px] tracking-[0.3em] uppercase text-brand-slate font-bold">Order Completed</span>
+                <h3 class="font-brand font-bold text-xl text-brand-dark mt-1">謝謝您與時差相遇</h3>
+                <p class="text-xs text-brand-slate mt-1">我們將於 24 小時內手工檢驗並完成防震打包寄出</p>
+            </div>
+
+            <!-- 收據詳情 -->
+            <div class="mt-6 space-y-4 text-xs">
+                <div class="flex justify-between items-center text-brand-slate">
+                    <span>訂單流水號</span>
+                    <span class="font-mono font-bold text-brand-dark" x-text="receiptData.orderId"></span>
+                </div>
+                <div class="flex justify-between items-center text-brand-slate">
+                    <span>收件人姓名</span>
+                    <span class="font-medium text-brand-dark" x-text="receiptData.customer?.name"></span>
+                </div>
+                <div class="flex justify-between items-center text-brand-slate">
+                    <span>聯絡電話</span>
+                    <span class="font-medium text-brand-dark" x-text="receiptData.customer?.phone"></span>
+                </div>
+                <div class="flex justify-between items-center text-brand-slate">
+                    <span>配送管道</span>
+                    <span class="font-medium text-brand-dark" x-text="receiptData.shipping"></span>
+                </div>
+                <div class="flex justify-between items-center text-brand-slate">
+                    <span>支付管道</span>
+                    <span class="font-medium text-brand-dark" x-text="receiptData.payment"></span>
+                </div>
+
+                <!-- 清單明細 -->
+                <div class="bg-[#FAF8F5] border border-brand-clay/15 p-4 rounded-xl space-y-2 mt-4">
+                    <p class="text-[10px] font-bold tracking-wider text-brand-slate border-b border-brand-clay/20 pb-1.5 mb-2">選購明細</p>
+                    <template x-for="item in receiptData.items">
+                        <div class="flex justify-between items-start gap-4">
+                            <div class="flex-1">
+                                <span class="font-medium text-brand-dark" x-text="`${item.name} x${item.qty}`"></span>
+                                <template x-if="item.selections">
+                                    <p class="text-[9px] text-brand-accent font-light" x-text="'配香: ' + item.selections.join(' + ')"></p>
+                                </template>
+                            </div>
+                            <span class="font-bold text-brand-dark font-mono" x-text="'$' + formatNumber(item.price * item.qty)"></span>
+                        </div>
+                    </template>
+                    
+                    <div class="border-t border-brand-clay/20 pt-2 mt-2 space-y-1.5 text-brand-slate">
+                        <div class="flex justify-between">
+                            <span>商品小計</span>
+                            <span class="font-mono" x-text="'$' + formatNumber(receiptData.subtotal)"></span>
+                        </div>
+                        <div class="flex justify-between text-emerald-600" x-show="receiptData.discount > 0">
+                            <span>組合折抵優惠</span>
+                            <span class="font-mono" x-text="'- $' + formatNumber(receiptData.discount)"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>出貨運費</span>
+                            <span class="font-mono" x-text="receiptData.shippingFee === 0 ? '免費' : '$' + receiptData.shippingFee"></span>
+                        </div>
+                        <div class="flex justify-between text-sm font-bold text-brand-dark pt-2 border-t border-brand-clay/20">
+                            <span>實付支付</span>
+                            <span class="text-base text-brand-dark font-mono" x-text="'$' + formatNumber(receiptData.total)"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 備註 -->
+                <template x-if="receiptData.notes">
+                    <div class="text-[10px] text-brand-slate italic bg-brand-light p-3 rounded-lg border border-brand-sand">
+                        <span class="font-bold block not-italic mb-1 text-brand-dark">備註說明：</span>
+                        <span x-text="receiptData.notes"></span>
+                    </div>
+                </template>
+            </div>
+
+            <div class="mt-8 flex gap-3">
+                <button @click="printReceipt()" class="flex-1 py-3 bg-brand-sand hover:bg-brand-clay/30 text-brand-dark rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-print"></i>
+                    <span>列印或存為 PDF</span>
+                </button>
+                <button @click="closeReceipt()" class="flex-1 py-3 bg-brand-dark hover:bg-brand-accent text-white rounded-xl text-xs font-bold transition-all">
+                    關閉並重設
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 訊息提示 Toast -->
+    <div x-show="toast.show" x-transition class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-brand-dark text-white text-xs px-5 py-3 rounded-full shadow-lg flex items-center gap-2" x-cloak>
+        <i class="fa-solid fa-circle-check text-brand-clay" x-show="toast.type === 'success'"></i>
+        <i class="fa-solid fa-circle-exclamation text-red-400" x-show="toast.type === 'error'"></i>
+        <span x-text="toast.message"></span>
+    </div>
+
+    <script>
+        function orderSystem() {
+            return {
+                isCartOpen: false,
+                isBundleModalOpen: false,
+                isStoreModalOpen: false,
+                isReceiptOpen: false,
+
+                // 完美情境香氛蠟燭資料 (香味與成分精準替換為您的版本)
+                candles: [
+                    { 
+                        id: 'c1', 
+                        name: '【09:00 AM 隙頂微光】', 
+                        price: 880, 
+                        note: '前調是沁涼的歐薄荷與新鮮檸檬草，瞬間驅散疲憊與睡意；中後調轉為沉穩的迷迭香與綠茶香，在清涼中帶有一絲篤定，幫助大腦重開機，進入深度思考。', 
+                        ingredients: '100% 天然環保大豆蠟、歐薄荷精油、迷迭香精油、檸檬草精油、環保純棉芯。',
+                        time: '09:00 AM' 
+                    },
+                    { 
+                        id: 'c2', 
+                        name: '【18:30 PM 日落餘溫】', 
+                        price: 880, 
+                        note: '一開頭是陽光般溫暖的血橙與佛手柑果香，像是一句溫柔的「你回來了」；隨之而來的是無花果微甜的奶香，混合著淡淡的綠葉感，營造出明亮、放鬆、讓人想深呼吸的溫馨氛圍。', 
+                        ingredients: '100% 天然環保大豆蠟、血橙精油、佛手柑精油、無花果香氛精油、天然木晶芯（燃燒時會有療癒的劈啪聲）。',
+                        time: '18:30 PM' 
+                    },
+                    { 
+                        id: 'c3', 
+                        name: '【21:00 PM 潮汐淨化】', 
+                        price: 880, 
+                        note: '清爽的尤加利與鼠尾草香氣，帶有微微的泥土與露水感，彷彿剛洗完澡的乾淨氣息；後調的海鹽與白雪松帶出清澈的水感海洋調，徹底釋放累積在肩膀上的緊繃壓力。', 
+                        ingredients: '100% 天然環保大豆蠟、快樂鼠尾草精油、澳洲尤加利精油、海鹽香氛精油、環保純棉芯。',
+                        time: '21:00 PM' 
+                    },
+                    { 
+                        id: 'c4', 
+                        name: '【23:30 PM 枕邊私語】', 
+                        price: 880, 
+                        note: '主調是溫柔撫慰的真正薰衣草，隨後揉合了大西洋雪松與高貴檀香的厚實木質調。這股香氣宛如一張巨大的溫暖厚棉被，輕輕包裹住焦慮的思緒，讓心率平緩，引導你進入安穩的夢鄉。', 
+                        ingredients: '100% 天然環保大豆蠟、真正薰衣草精油、大西洋雪松精油、東印度檀香精油、環保純棉芯。',
+                        time: '23:30 PM' 
+                    },
+                    { 
+                        id: 'c5', 
+                        name: '【00:00 AM 獨處練習】', 
+                        price: 880, 
+                        note: '古老神祕的乳香與沒藥，帶有淡淡的煙燻與樹脂香，能讓呼吸不由自主地深沉下來；基調的白麝香則帶來如絲絨般的底蘊，像是一個安全的擁抱，非常適合寫日記、沉澱、或需要與自己對話的脆弱時刻。', 
+                        ingredients: '100% 天然環保大豆蠟、印度乳香精油、沒藥精油、天然白麝香精油、天然木晶芯。',
+                        time: '00:00 AM' 
+                    }
+                ],
+
+                // 道具配件
+                accessories: [
+                    { id: 'a1', name: '霧黑極簡「恆溫融蠟燈」', price: 1280, desc: '高低可調無極調光，不需明火即可緩緩融出純淨香氣。', icon: 'fa-solid fa-lightbulb' },
+                    { id: 'a2', name: '火柴與燭芯修剪器禮盒', price: 480, desc: '內含黑鋼修剪剪刀、燭芯勾與專用長火柴，體現極致儀式感。', icon: 'fa-solid fa-scissors' },
+                    { id: 'a3', name: '帆布擴香石 (含小卡)', price: 380, desc: '手工灌製擴香石配帆布袋與故事祝福卡，適合車內與衣櫥空間。', icon: 'fa-solid fa-cube' }
+                ],
+
+                // 組合套裝
+                bundles: [
+                    { id: 'b1', name: '【晨昏守護組】', price: 1650, originalPrice: 1760, discount: '93 折', desc: '任選 2 款情境蠟燭。在晝夜交替的臨界點，以香氣作為切換生活的儀式。', candleCount: 2 },
+                    { id: 'b2', name: '【初心者的儀式感組】', price: 1980, originalPrice: 2160, discount: '92 折', desc: '融蠟燈 1 盞 + 任選 1 款情境蠟燭。免除明火顧慮，最適合新手的輕奢體驗。', candleCount: 1 },
+                    { id: 'b3', name: '【時區轉換套裝組】', price: 2750, originalPrice: 3040, discount: '9 折', desc: '融蠟燈 1 盞 + 任選 2 款情境蠟燭。隨心調配當下的空氣與心情，玩轉空間時差。', candleCount: 2 },
+                    { id: 'b4', name: '【居家儀式感全套組】', price: 2480, originalPrice: 2640, discount: '94 折', desc: '任選 1 款情境蠟燭 + 融蠟燈 1 盞 + 修剪器禮盒 1 組。全方位的氛圍感，獻給追求細節的你。', candleCount: 1 }
+                ],
+
+                // 模擬台灣便利商店門市地圖資料庫
+                storesDatabase: [
+                    { chain: '7-11', city: '台北市', name: '時差門市', addr: '台北市信義區松壽路20號', code: '112894' },
+                    { chain: '7-11', city: '台北市', name: '北車門市', addr: '台北市中正區忠孝西路一段49號', code: '113840' },
+                    { chain: '7-11', city: '新北市', name: '板站門市', addr: '新北市板橋區縣民大道二段7號', code: '203491' },
+                    { chain: '7-11', city: '台中市', name: '極簡門市', addr: '台中市西區公益路68號', code: '239841' },
+                    { chain: '7-11', city: '高雄市', name: '晨光門市', addr: '高雄市苓雅區五福三路57號', code: '304928' },
+                    { chain: 'FamilyMart', city: '台北市', name: '無印門市', addr: '台北市大安區忠孝東路四段45號', code: '849302' },
+                    { chain: 'FamilyMart', city: '台北市', name: '捷運中山店', addr: '台北市中山區南京西路16號B1', code: '012948' },
+                    { chain: 'FamilyMart', city: '台南市', name: '落日門市', addr: '台南市中西區西門路一段658號', code: '503928' },
+                    { chain: 'FamilyMart', city: '桃園市', name: '枕邊門市', addr: '桃園市桃園區中正路20號', code: '602931' },
+                    { chain: 'FamilyMart', city: '新北市', name: '微光門市', addr: '新北市板橋區中山路一段152號', code: '729481' }
+                ],
+
+                filteredStores: [],
+                mockStoreSearch: {
+                    city: '台北市',
+                    query: ''
+                },
+
+                // 購物車與配置狀態
+                cart: [],
+                activeBundle: null,
+                bundleSelections: [],
+
+                // 表單
+                form: {
+                    name: '',
+                    phone: '',
+                    email: '',
+                    shippingType: 'convenience', // 'convenience' | 'home'
+                    storeChain: '7-11', // '7-11' | 'FamilyMart'
+                    storeName: '',
+                    storeCode: '',
+                    address: '',
+                    paymentType: 'cod', // 'cod' | 'credit'
+                    cardNo: '',
+                    cardHolder: '',
+                    cardExpiry: '',
+                    cardCvv: '',
+                    notes: ''
+                },
+
+                receiptData: {},
+
+                toast: {
+                    show: false,
+                    message: '',
+                    type: 'success'
+                },
+
+                // 初始生命週期
+                init() {
+                    this.updateMockStores();
+                },
+
+                showToast(message, type = 'success') {
+                    this.toast.message = message;
+                    this.toast.type = type;
+                    this.toast.show = true;
+                    setTimeout(() => {
+                        this.toast.show = false;
+                    }, 3000);
+                },
+
+                formatNumber(val) {
+                    return Number(val).toLocaleString();
+                },
+
+                // 加入購物車 (單品)
+                addToCart(item) {
+                    const existingIndex = this.cart.findIndex(i => i.id === item.id && !i.selections);
+                    if (existingIndex > -1) {
+                        this.cart[existingIndex].qty += 1;
+                    } else {
+                        this.cart.push({
+                            id: item.id,
+                            name: item.name,
+                            price: item.price,
+                            qty: 1
+                        });
+                    }
+                    this.showToast(`已將 ${item.name} 加入提袋`);
+                },
+
+                // 開啟套組自選香味 Modal
+                openBundleModal(bundle) {
+                    this.activeBundle = bundle;
+                    this.bundleSelections = Array(bundle.candleCount).fill('');
+                    this.isBundleModalOpen = true;
+                },
+
+                closeBundleModal() {
+                    this.isBundleModalOpen = false;
+                    this.activeBundle = null;
+                    this.bundleSelections = [];
+                },
+
+                // 儲存套組自選香氣並加入
+                addBundleToCart() {
+                    if (this.bundleSelections.some(s => s === '')) {
+                        this.showToast('請為此套組配置好所有蠟燭的香味！', 'error');
+                        return;
+                    }
+
+                    this.cart.push({
+                        id: this.activeBundle.id + '-' + Date.now(),
+                        name: this.activeBundle.name,
+                        price: this.activeBundle.price,
+                        qty: 1,
+                        selections: [...this.bundleSelections]
+                    });
+
+                    this.showToast(`已將 ${this.activeBundle.name} (香氣配置完成) 加入提袋`);
+                    this.closeBundleModal();
+                },
+
+                removeFromCart(index) {
+                    const deleted = this.cart[index];
+                    this.cart.splice(index, 1);
+                    this.showToast(`已移除 ${deleted.name}`);
+                },
+
+                updateQty(index, change) {
+                    const item = this.cart[index];
+                    const next = item.qty + change;
+                    if (next > 0) {
+                        item.qty = next;
+                    } else {
+                        this.removeFromCart(index);
+                    }
+                },
+
+                // 購物車數量統計
+                cartCount() {
+                    return this.cart.reduce((sum, item) => sum + item.qty, 0);
+                },
+
+                // 費用計算小計
+                cartSubtotal() {
+                    return this.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+                },
+
+                // 計算套組折扣 (讓顧客看見省下多少元)
+                cartDiscount() {
+                    return this.cart.reduce((sum, item) => {
+                        const originalBundle = this.bundles.find(b => item.name === b.name);
+                        if (originalBundle) {
+                            return sum + ((originalBundle.originalPrice - originalBundle.price) * item.qty);
+                        }
+                        return sum;
+                    }, 0);
+                },
+
+                // $2,000 元免運門檻判斷
+                shippingFee() {
+                    if (this.cart.length === 0) return 0;
+                    return this.cartSubtotal() >= 2000 ? 0 : 80; // 否則運費 $80
+                },
+
+                // 總額
+                get cartTotal() {
+                    if (this.cart.length === 0) return 0;
+                    return this.cartSubtotal() + this.shippingFee();
+                },
+
+                // 物流跟付款方式切換邏輯
+                setShipping(type) {
+                    this.form.shippingType = type;
+                },
+
+                setPayment(type) {
+                    this.form.paymentType = type;
+                },
+
+                resetStore() {
+                    this.form.storeName = '';
+                    this.form.storeCode = '';
+                },
+
+                openStoreSelector() {
+                    this.updateMockStores();
+                    this.isStoreModalOpen = true;
+                },
+
+                updateMockStores() {
+                    const query = this.mockStoreSearch.query.trim().toLowerCase();
+                    const city = this.mockStoreSearch.city;
+
+                    this.filteredStores = this.storesDatabase.filter(store => {
+                        const isMatchChain = store.chain === this.form.storeChain;
+                        const isMatchCity = store.city === city;
+                        const isMatchQuery = query === '' || 
+                                             store.name.toLowerCase().includes(query) || 
+                                             store.addr.toLowerCase().includes(query);
+                        return isMatchChain && isMatchCity && isMatchQuery;
+                    });
+                },
+
+                selectStore(store) {
+                    this.form.storeName = store.name;
+                    this.form.storeCode = store.code;
+                    this.isStoreModalOpen = false;
+                    this.showToast(`超商取件門市已指定: ${store.name}`);
+                },
+
+                // 信用卡格式化
+                cleanCardNumber(val) {
+                    return val.replace(/\D/g, '').substring(0, 16);
+                },
+
+                formatCardNumber(val) {
+                    return val.match(/.{1,4}/g)?.join(' ') || val;
+                },
+
+                detectCardType(num) {
+                    if (num.startsWith('4')) return 'visa';
+                    if (num.startsWith('5')) return 'master';
+                    return 'unknown';
+                },
+
+                formatExpiry(e) {
+                    let input = e.target.value.replace(/\D/g, '');
+                    if (input.length > 2) {
+                        input = input.substring(0, 2) + '/' + input.substring(2, 4);
+                    }
+                    this.form.cardExpiry = input;
+                },
+
+                // 送出訂單與資料驗證
+                submitOrder() {
+                    if (this.cart.length === 0) {
+                        this.showToast('您的購物清單目前是空的，請先挑選商品！', 'error');
+                        return;
+                    }
+                    if (!this.form.name.trim()) {
+                        this.showToast('請填寫顧客姓名！', 'error');
+                        return;
+                    }
+                    if (!this.form.phone.trim() || !/^09\d{8}$/.test(this.form.phone.trim())) {
+                        this.showToast('請填寫正確的手機號碼 (10碼，例: 0912345678)！', 'error');
+                        return;
+                    }
+                    if (!this.form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email.trim())) {
+                        this.showToast('請填寫正確格式的電子信箱！', 'error');
+                        return;
+                    }
+
+                    if (this.form.shippingType === 'convenience' && !this.form.storeName) {
+                        this.showToast('請搜尋並選擇超商取貨門市！', 'error');
+                        return;
+                    }
+                    if (this.form.shippingType === 'home' && !this.form.address.trim()) {
+                        this.showToast('請填寫宅配配送完整收件地址！', 'error');
+                        return;
+                    }
+
+                    if (this.form.paymentType === 'credit') {
+                        if (this.form.cardNo.length < 16) {
+                            this.showToast('請輸入 16 碼完整的信用卡號！', 'error');
+                            return;
+                        }
+                        if (!this.form.cardHolder.trim()) {
+                            this.showToast('請輸入持卡人英文/中文姓名！', 'error');
+                            return;
+                        }
+                        if (this.form.cardExpiry.length < 5) {
+                            this.showToast('有效期限格式不正確 (MM/YY)！', 'error');
+                            return;
+                        }
+                        if (this.form.cardCvv.length < 3) {
+                            this.showToast('安全碼 (CVV) 應為 3 碼數字！', 'error');
+                            return;
+                        }
+                    }
+
+                    // 建立收據
+                    const orderId = 'JL' + Math.floor(100000 + Math.random() * 900000);
+                    this.receiptData = {
+                        orderId,
+                        customer: {
+                            name: this.form.name,
+                            phone: this.form.phone,
+                            email: this.form.email
+                        },
+                        shipping: this.form.shippingType === 'convenience' 
+                            ? `${this.form.storeChain}超取 (${this.form.storeName} 店號:${this.form.storeCode})` 
+                            : `黑貓宅配 (${this.form.address})`,
+                        payment: this.form.paymentType === 'cod' ? '貨到付款' : '信用卡支付 (已完成授權)',
+                        items: JSON.parse(JSON.stringify(this.cart)),
+                        subtotal: this.cartSubtotal(),
+                        discount: this.cartDiscount(),
+                        shippingFee: this.shippingFee(),
+                        total: this.cartTotal,
+                        notes: this.form.notes.trim()
+                    };
+
+                    this.isReceiptOpen = true;
+                },
+
+                closeReceipt() {
+                    // 完成後重設
+                    this.cart = [];
+                    this.form.storeName = '';
+                    this.form.storeCode = '';
+                    this.form.address = '';
+                    this.form.cardNo = '';
+                    this.form.cardHolder = '';
+                    this.form.cardExpiry = '';
+                    this.form.cardCvv = '';
+                    this.form.notes = '';
+                    this.isReceiptOpen = false;
+                    this.showToast('感謝您的惠顧！期待香氣與您相伴。');
+                },
+
+                printReceipt() {
+                    window.print();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
