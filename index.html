@@ -13,7 +13,7 @@
     <!-- Google Fonts - Cinzel & Noto Serif TC -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Serif+TC:wght@300;400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2 family=Cinzel:wght@400;600;700&family=Noto+Serif+TC:wght@300;400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 
     <script>
         tailwind.config = {
@@ -111,10 +111,11 @@
                     </div>
                     <div class="grid grid-cols-1 gap-6">
                         <template x-for="item in candles" :key="item.id">
-                            <div class="bg-white rounded-xl overflow-hidden border border-brand-sand hover:border-brand-clay/30 hover:shadow-md transition-all duration-300 flex flex-col sm:flex-row p-6 gap-6">
-                                <div class="w-full sm:w-28 h-28 rounded-lg bg-brand-sand flex items-center justify-center text-brand-slate flex-shrink-0 relative overflow-hidden">
-                                    <i class="fa-solid fa-wind text-3xl opacity-40"></i>
-                                    <div class="absolute bottom-2 right-2 text-[9px] font-mono px-2 py-0.5 bg-white/90 rounded shadow-sm" x-text="item.time"></div>
+                            <div class="bg-white rounded-xl overflow-hidden border border-brand-sand hover:border-brand-clay/30 hover:shadow-md transition-all duration-300 flex flex-col sm:flex-row p-6 gap-6 group">
+                                <!-- 實物商品圖片展示區 -->
+                                <div class="w-full sm:w-44 h-44 rounded-lg bg-brand-sand flex items-center justify-center flex-shrink-0 relative overflow-hidden shadow-inner border border-brand-sand">
+                                    <img :src="item.img" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                    <div class="absolute bottom-2 right-2 text-[9px] font-mono px-2 py-0.5 bg-white/90 rounded shadow-sm text-brand-dark" x-text="item.time"></div>
                                 </div>
                                 <div class="flex-1 flex flex-col justify-between">
                                     <div>
@@ -157,12 +158,13 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
                         <template x-for="item in accessories" :key="item.id">
-                            <div class="bg-white rounded-xl p-5 border border-brand-sand hover:border-brand-clay/30 hover:shadow-md transition-all duration-300 flex flex-col justify-between">
+                            <div class="bg-white rounded-xl p-4 border border-brand-sand hover:border-brand-clay/30 hover:shadow-md transition-all duration-300 flex flex-col justify-between group">
                                 <div class="text-center pb-4">
-                                    <div class="w-14 h-14 mx-auto rounded-full bg-brand-sand/50 flex items-center justify-center text-brand-dark mb-3">
-                                        <i :class="item.icon" class="text-xl text-brand-slate"></i>
+                                    <!-- 工具實物圖片區 -->
+                                    <div class="w-full aspect-square rounded-lg bg-brand-sand flex items-center justify-center overflow-hidden mb-3 shadow-inner border border-brand-sand">
+                                        <img :src="item.img" :alt="item.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                                     </div>
-                                    <h3 class="font-brand font-bold text-xs text-brand-dark" x-text="item.name"></h3>
+                                    <h3 class="font-brand font-bold text-xs text-brand-dark h-8 flex items-center justify-center px-1" x-text="item.name"></h3>
                                     <p class="text-[10px] text-brand-slate mt-1 font-light" x-text="item.desc"></p>
                                     <p class="text-xs font-semibold text-brand-dark mt-2 font-mono" x-text="'$' + formatNumber(item.price)"></p>
                                 </div>
@@ -784,7 +786,7 @@
                     '台東縣', '澎湖縣', '金門縣', '連江縣'
                 ],
 
-                // 完美情境香氛蠟燭資料
+                // 完美情境香氛蠟燭資料 (已綁定 1.jpg 到 5-1.jpg 產品圖片)
                 candles: [
                     { 
                         id: 'c1', 
@@ -792,7 +794,8 @@
                         price: 880, 
                         note: '前調是沁涼的歐薄荷與新鮮檸檬草，瞬間驅散疲憊與睡意；中後調轉為沉穩的迷迭香與綠茶香，在清涼中帶有一絲篤定，幫助大腦重開機，進入深度思考。', 
                         ingredients: '100% 天然環保大豆蠟、歐薄荷精油、迷迭香精油、檸檬草精油、環保純棉芯。',
-                        time: '09:00 AM' 
+                        time: '09:00 AM',
+                        img: '1.jpg'
                     },
                     { 
                         id: 'c2', 
@@ -800,7 +803,8 @@
                         price: 880, 
                         note: '一開頭是陽光般溫暖的血橙與佛手柑果香，像是一句溫柔的「你回來了」；隨之而來的是無花果微甜的奶香，混合著淡淡的綠葉感，營造出明亮、放鬆、讓人想深呼吸的溫馨氛圍。', 
                         ingredients: '100% 天然環保大豆蠟、血橙精油、佛手柑精油、無花果香氛精油、天然木晶芯（燃燒時會有療癒的劈啪聲）。',
-                        time: '18:30 PM' 
+                        time: '18:30 PM',
+                        img: '2.jpg'
                     },
                     { 
                         id: 'c3', 
@@ -808,7 +812,8 @@
                         price: 880, 
                         note: '清爽的尤加利與鼠尾草香氣，帶有微微的泥土與露水感，彷彿剛洗完澡的乾淨氣息；後調的海鹽與白雪松帶出清澈的水感海洋調，徹底釋放累積在肩膀上的緊繃壓力。', 
                         ingredients: '100% 天然環保大豆蠟、快樂鼠尾草精油、澳洲尤加利精油、海鹽香氛精油、環保純棉芯。',
-                        time: '21:00 PM' 
+                        time: '21:00 PM',
+                        img: '3.jpg'
                     },
                     { 
                         id: 'c4', 
@@ -816,7 +821,8 @@
                         price: 880, 
                         note: '主調是溫柔撫慰的真正薰衣草，隨後揉合了大西洋雪松與高貴檀香的厚實木質調。這股香氣宛如一張巨大的溫暖厚棉被，輕輕包裹住焦慮的思緒，讓心率平緩，引導你進入安穩的夢鄉。', 
                         ingredients: '100% 天然環保大豆蠟、真正薰衣草精油、大西洋雪松精油、東印度檀香精油、環保純棉芯。',
-                        time: '23:30 PM' 
+                        time: '23:30 PM',
+                        img: '4-1.jpg'
                     },
                     { 
                         id: 'c5', 
@@ -824,21 +830,22 @@
                         price: 880, 
                         note: '古老神祕的乳香與沒藥，帶有淡淡的煙燻與樹脂香，能讓呼吸不由自主地深沉下來；基調的白麝香則帶來如絲絨般的底蘊，像是一個安全的擁抱，非常適合寫日記、沉澱、或需要與自己對話的脆弱時刻。', 
                         ingredients: '100% 天然環保大豆蠟、印度乳香精油、沒藥精油、天然白麝香精油、天然木晶芯。',
-                        time: '00:00 AM' 
+                        time: '00:00 AM',
+                        img: '5-1.jpg'
                     }
                 ],
 
-                // 道具配件
+                // 道具配件 (已綁定 6-1.jfif, 7-2.jfif, 8-1.jfif 實物圖片)
                 accessories: [
-                    { id: 'a1', name: '霧黑極簡「恆溫融蠟燈」', price: 1280, desc: '高低可調無極調光，不需明火即可緩緩融出純淨香氣。', icon: 'fa-solid fa-lightbulb' },
-                    { id: 'a2', name: '火柴與燭芯修剪器禮盒', price: 480, desc: '內含黑鋼修剪剪刀、燭芯勾與專用長火柴，體現極致儀式感。', icon: 'fa-solid fa-scissors' },
-                    { id: 'a3', name: '帆布擴香石 (含小卡)', price: 380, desc: '手工灌製擴香石配帆布袋與故事祝福卡，適合車內與衣櫥空間。', icon: 'fa-solid fa-cube' }
+                    { id: 'a1', name: '霧黑極簡「恆溫融蠟燈」', price: 1280, desc: '高低可調無極調光，不需明火即可緩緩融出純淨香氣。', icon: 'fa-solid fa-lightbulb', img: '7-2.jfif' },
+                    { id: 'a2', name: '火柴與燭芯修剪器禮盒', price: 480, desc: '內含黑鋼修剪剪刀、燭芯勾與專用長火柴，體現極致儀式感。', icon: 'fa-solid fa-scissors', img: '6-1.jfif' },
+                    { id: 'a3', name: '帆布擴香石 (含小卡)', price: 380, desc: '手工灌製擴香石配帆布袋與故事祝福卡，適合車內與衣櫥空間。', icon: 'fa-solid fa-cube', img: '8-1.jfif' }
                 ],
 
                 // 組合套裝
                 bundles: [
                     { id: 'b1', name: '【晨昏守護組】', price: 1650, originalPrice: 1760, discount: '93 折', desc: '任選 2 款情境蠟燭。在晝夜交替的臨界點，以香氣作為切換生活的儀式。', candleCount: 2 },
-                    { id: 'b2', name: '【初心者的儀式感組】', price: 1980, originalPrice: 2160, discount: '92 折', desc: '融蠟燈 1 盞 + 任選 1 款情境蠟燭。免除明火顧慮，最適合新手的輕奢體驗。', candleCount: 1 },
+                    { id: 'b2', name: '【初心者的儀式感組】', price: 1980, originalPrice: 2160, discount: '92 折', desc: '融蠟燈 1 盞 + 任選 1 款情境蠟燭。免除明火顧顧慮，最適合新手的輕奢體驗。', candleCount: 1 },
                     { id: 'b3', name: '【時區轉換套裝組】', price: 2750, originalPrice: 3040, discount: '9 折', desc: '融蠟燈 1 盞 + 任選 2 款情境蠟燭。隨心調配當下的空氣與心情，玩轉空間時差。', candleCount: 2 },
                     { id: 'b4', name: '【居家儀式感全套組】', price: 2480, originalPrice: 2640, discount: '94 折', desc: '任選 1 款情境蠟燭 + 融蠟燈 1 盞 + 修剪器禮盒 1 組。全方位的氛圍感，獻給追求細節的你。', candleCount: 1 }
                 ],
